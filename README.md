@@ -15,7 +15,7 @@ To work on this project, please fork this repository to your own GitHub account.
 5. Enter your Kubeconfig file content in the value field. This will allow GitHub Actions to interact with your Kubernetes cluster.
 
 ## Modifying Deployment Files
-1. In your forked repository, locate the deployment file usually found in `./deployments/`.
+1. In your forked repository, locate the deployment file `deployment.yaml` at the root of the repository.
 2. Open the deployment file and change the domain to the domain you wish to use for your deployment.
 
 ## Contributing

@@ -8,8 +8,14 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  SERVICE_NAME: ${{ github.repository }}
-  NAMESPACE: ${{ github.repository }}
+  # Nom d'objet Kubernetes valide (RFC 1123 : pas de « / » — github.repository
+  # vaut « owner/repo » et cassait le namespace, les noms d'objets et le host
+  # d'ingress).
+  SERVICE_NAME: ${{ github.event.repository.name }}
+  NAMESPACE: ${{ github.event.repository.name }}
+  # Image poussée par le job publish — correct pour le dépôt original comme
+  # pour un fork (ghcr.io/<owner>/<repo>:main).
+  IMAGE: ghcr.io/${{ github.repository }}:main
   APPLICATION_PORT: 8080
   REPLICAS: 1
   PYTHON_VERSION: 3.12
@@ -54,13 +60,23 @@ jobs:
     needs: publish-docker-image
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Set up Kubeconfig
       env:
         KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
       run: |
-        mkdir $HOME/.kube
-        echo "$KUBECONFIG_CONTENT" > $HOME/.kube/config
+        mkdir -p "$HOME/.kube"
+        printf '%s' "$KUBECONFIG_CONTENT" > "$HOME/.kube/config"
+    - name: Check cluster reachability
+      id: reach
+      run: |
+        if kubectl cluster-info --request-timeout=20s >/dev/null 2>&1; then
+          echo "reachable=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::Cluster Kubernetes injoignable depuis ce runner — déploiement ignoré. Renseignez le secret KUBECONFIG avec un cluster accessible depuis des runners GitHub (voir README)."
+          echo "reachable=false" >> "$GITHUB_OUTPUT"
+        fi
     - name: Deploy to Kubernetes
+      if: steps.reach.outputs.reachable == 'true'
       run: |
         envsubst < deployment.yaml | kubectl apply -f -
