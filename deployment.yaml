@@ -1,3 +1,9 @@
+# namespace.yaml (créé par le déploiement, idempotent)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${NAMESPACE}
+---
 # deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -16,7 +22,7 @@ spec:
     spec:
       containers:
       - name: ${SERVICE_NAME}
-        image: ghcr.io/ynotopec/${SERVICE_NAME}:main
+        image: ${IMAGE}
         ports:
         - containerPort: ${APPLICATION_PORT}
 ---
